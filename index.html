@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>XQU PhotoBooth</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #000000;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 44px 20px 64px;
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+
+    /* ─── CARD ─────────────────────────────────── */
+    .card {
+      position: relative;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15), 0 16px 48px rgba(0,0,0,0.12);
+      /* Size set by JS */
+    }
+
+    .card canvas {
+      position: absolute;
+      top: 0; left: 0;
+      display: block;
+    }
+
+    /* ─── TEXT OVERLAY ──────────────────────────── */
+    .text-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .lbl {
+      position: absolute;
+      font-family: Georgia, serif;
+      font-style: italic;
+      letter-spacing: 3px;
+      color: #2A2620;
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .lbl.tl { top: 20px; left: 18px; }
+    .lbl.tr { top: 20px; right: 18px; text-align: right; }
+    .lbl.bl { bottom: 17px; left: 18px; pointer-events: all; }
+    .lbl.br { bottom: 17px; right: 18px; text-align: right; pointer-events: all; }
+
+    .lbl input {
+      background: none;
+      border: none;
+      border-bottom: none;
+      font: inherit;
+      color: inherit;
+      letter-spacing: inherit;
+      width: 110px;
+      padding: 2px 0;
+      outline: none;
+    }
+    .lbl.br input { text-align: right; }
+    .lbl input::placeholder { color: rgba(40,38,31,0.3); font-style: italic; }
+
+    /* ─── SLOT TARGETS ──────────────────────────── */
+    .slot-hit {
+      position: absolute;
+      z-index: 10;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .slot-ph {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 8px;
+      background: rgba(190,188,176,0.25);
+      transition: background 0.2s;
+    }
+    .slot-ph:hover { background: rgba(170,166,152,0.35); }
+    .slot-ph.gone { display: none; }
+
+    .plus-ring {
+      width: 38px; height: 38px;
+      border: 1.5px solid rgba(60,56,44,0.45);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .plus-ring svg { stroke: rgba(60,56,44,0.55); fill: none; width: 16px; height: 16px; }
+
+    .slot-lbl { font-size: 8px; letter-spacing: 2px; color: rgba(60,56,44,0.45); text-transform: uppercase; }
+
+    .slot-hover {
+      position: absolute; inset: 0;
+      background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      transition: all 0.18s;
+    }
+    .slot-hit:hover .slot-hover {
+      background: rgba(0,0,0,0.28);
+      opacity: 1;
+    }
+    .slot-hover span {
+      color: rgba(255,255,255,0.85);
+      font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase;
+    }
+
+    /* ─── ACTION BAR ─────────────────────────────── */
+    .action-bar {
+      margin-top: 24px;
+      display: flex;
+      gap: 10px;
+      width: 300px;
+    }
+
+    .act-btn {
+      flex: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 6px;
+      padding: 13px 4px;
+      border-radius: 12px;
+      border: 1.5px solid #000;
+      background: #fff;
+      color: #000;
+      font-family: Georgia, serif;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .act-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .act-btn:hover { opacity: 0.7; }
+    .act-btn:active { opacity: 0.45; }
+
+    .act-btn.act-primary {
+      background: #000;
+      color: #fff;
+      border-color: #000;
+    }
+    .act-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .bottom-links {
+      margin-top: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+
+    .progress-text {
+      font-size: 9px;
+      color: rgba(200,196,180,0.5);
+      letter-spacing: 1.5px;
+      font-style: italic;
+    }
+
+    .tmpl-link {
+      background: none; border: none;
+      font-family: Georgia, serif; font-style: italic;
+      font-size: 9px; letter-spacing: 1.5px;
+      color: rgba(200,196,180,0.4);
+      cursor: pointer; text-transform: uppercase;
+      transition: color 0.15s;
+    }
+    .tmpl-link:hover { color: rgba(200,196,180,0.75); }
+
+    /* ─── PRINT ──────────────────────────────────── */
+    @media print {
+      body > *:not(#card) { display: none !important; }
+      body { background: #fff !important; padding: 0 !important; }
+      #card { position: relative !important; margin: 0 auto; box-shadow: none !important; }
+    }
+
+    /* ─── CROP MODAL ────────────────────────────── */
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.93);
+      z-index: 100;
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+
+    .modal-ttl {
+      color: rgba(226,222,208,0.75);
+      font-size: 10px; font-style: italic;
+      letter-spacing: 3px; text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .crop-wrap {
+      position: relative;
+      overflow: hidden;
+      background: #080808;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .crop-wrap:active { cursor: grabbing; }
+
+    #cropCanvas {
+      display: block; position: absolute; top: 0; left: 0;
+      touch-action: none;
+    }
+
+    .crop-grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.09) 1px, transparent 1px);
+    }
+    .crop-frame { position: absolute; inset: 0; border: 2px solid rgba(226,222,208,0.6); pointer-events: none; }
+
+    .modal-sub {
+      color: rgba(255,255,255,0.25); font-size: 9px;
+      font-style: italic; letter-spacing: 1px; margin-top: 10px;
+    }
+
+    .zoom-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+    .z-btn {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.17);
+      color: rgba(255,255,255,0.75); font-size: 20px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      border-radius: 3px; transition: background 0.15s;
+    }
+    .z-btn:hover { background: rgba(255,255,255,0.14); }
+    .z-val {
+      color: rgba(255,255,255,0.28); font-size: 9px;
+      letter-spacing: 2px; min-width: 40px; text-align: center;
+    }
+
+    .m-btns { display: flex; gap: 12px; margin-top: 18px; }
+    .m-cancel {
+      padding: 11px 26px;
+      background: transparent; border: 1px solid rgba(255,255,255,0.2);
+      color: rgba(255,255,255,0.5); font-family: Georgia, serif;
+      font-size: 10px; font-style: italic; letter-spacing: 2.5px;
+      text-transform: uppercase; cursor: pointer; transition: border-color 0.15s;
+    }
+    .m-cancel:hover { border-color: rgba(255,255,255,0.45); }
+    .m-ok {
+      padding: 11px 26px;
+      background: #E2DED0; border: none; color: #28261F;
+      font-family: Georgia, serif; font-size: 10px; font-style: italic;
+      letter-spacing: 2.5px; text-transform: uppercase; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .m-ok:hover { background: #D6D0BE; }
+
+    /* ─── PICK SHEET ────────────────────────────── */
+    .pick-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 150;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .pick-backdrop.open { display: flex; }
+
+    .pick-panel {
+      width: 100%; max-width: 480px;
+      background: #fff;
+      border-radius: 16px 16px 0 0;
+      padding: 12px 16px 32px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .pick-btn {
+      width: 100%; padding: 15px;
+      background: #F5F5F5;
+      border: none; border-radius: 10px;
+      font-family: inherit; font-size: 15px;
+      cursor: pointer; transition: background 0.15s;
+      text-align: center;
+    }
+    .pick-btn:hover { background: #EBEBEB; }
+    .pick-btn.pick-cancel { background: #fff; color: #999; margin-top: 4px; }
+
+    /* ─── GENERATING ────────────────────────────── */
+    .gen {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+    }
+    .gen.show { display: flex; }
+    .gen span {
+      color: #E2DED0; font-size: 11px;
+      font-style: italic; letter-spacing: 3px; text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Card: canvases + text overlay + slot targets built by JS -->
+  <div class="card" id="card">
+    <canvas id="photoLayer"></canvas>
+    <canvas id="tmplLayer"></canvas>
+    <div class="text-overlay">
+      <div class="lbl tl" id="lblTL">XQU</div>
+      <div class="lbl tr" id="lblTR">PhotoBooth</div>
+      <div class="lbl bl"><input id="inBL" placeholder="—" maxlength="24"></div>
+      <div class="lbl br"><input id="inBR" placeholder="—" maxlength="24"></div>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="act-btn act-primary" id="btnDL">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span>下载</span>
+    </button>
+    <button class="act-btn" id="btnShare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+      <span>分享</span>
+    </button>
+    <button class="act-btn" id="btnPrint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="8"/>
+      </svg>
+      <span>打印</span>
+    </button>
+    <button class="act-btn" id="btnReset">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/>
+      </svg>
+      <span>重启</span>
+    </button>
+  </div>
+  <div class="bottom-links">
+    <div class="progress-text" id="prog">Upload photos to each slot</div>
+    <button class="tmpl-link" id="btnTmpl">Upload Template PNG</button>
+  </div>
+
+  <!-- Crop Modal -->
+  <div class="modal" id="modal">
+    <div class="modal-ttl">Adjust Framing</div>
+    <div class="crop-wrap" id="cropWrap">
+      <canvas id="cropCanvas"></canvas>
+      <div class="crop-grid"></div>
+      <div class="crop-frame"></div>
+    </div>
+    <div class="modal-sub">Drag · Scroll · Pinch to reframe</div>
+    <div class="zoom-row">
+      <button class="z-btn" id="zOut">−</button>
+      <div class="z-val" id="zVal">100%</div>
+      <button class="z-btn" id="zIn">+</button>
+    </div>
+    <div class="m-btns">
+      <button class="m-cancel" id="mCancel">Cancel</button>
+      <button class="m-ok" id="mOk">Confirm</button>
+    </div>
+  </div>
+
+  <input type="file" id="fileIn" accept="image/*" style="display:none">
+  <input type="file" id="cameraIn" accept="image/*" capture="environment" style="display:none">
+
+  <!-- Mobile pick sheet -->
+  <div class="pick-backdrop" id="pickSheet">
+    <div class="pick-panel">
+      <button class="pick-btn" id="pickCamera">📷 拍照</button>
+      <button class="pick-btn" id="pickLibrary">🖼 从相册选择</button>
+      <button class="pick-btn pick-cancel" id="pickCancel">取消</button>
+    </div>
+  </div>
+  <input type="file" id="tmplIn" accept="image/png" style="display:none">
+  <div class="gen" id="gen"><span>Generating…</span></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  LAYOUT CONSTANTS  (all in display px)
+// ══════════════════════════════════════════════════════════
+const CARD_W   = 300;
+let   CARD_H   = 840;   // updated dynamically when template loads
+const SLOT_W   = 234;   // 4:3 landscape
+const SLOT_H   = 176;
+const SLOT_X   = (CARD_W - SLOT_W) / 2;   // 33
+const PAD_TOP  = 58;
+const GAP      = 11;
+
+const BG = '#E2DDD0';   // sage-beige paper
+
+// ══════════════════════════════════════════════════════════
+//  CROP DIMENSIONS  (4:3 landscape)
+// ══════════════════════════════════════════════════════════
+const CW = Math.min(300, window.innerWidth - 40);
+const CH = Math.round(CW * 3 / 4);
+
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+const NUM   = 4;
+const data  = Array(NUM).fill(null);   // stored data URLs (B&W JPEG)
+const imgs  = Array(NUM).fill(null);   // loaded Image objects
+let curSlot = -1;
+let cropSt  = null;
+let drag    = null;
+let pinch   = null;
+let customTmpl = null;   // user-uploaded PNG Image
+let slotRects  = defaultRects();
+
+// ══════════════════════════════════════════════════════════
+//  DOM
+// ══════════════════════════════════════════════════════════
+const card      = document.getElementById('card');
+const photoC    = document.getElementById('photoLayer');
+const tmplC     = document.getElementById('tmplLayer');
+const pCtx      = photoC.getContext('2d');
+const tCtx      = tmplC.getContext('2d');
+const cropCv    = document.getElementById('cropCanvas');
+const cropWrap  = document.getElementById('cropWrap');
+const fileIn    = document.getElementById('fileIn');
+const tmplIn    = document.getElementById('tmplIn');
+const btnDL     = document.getElementById('btnDL');
+const gen       = document.getElementById('gen');
+const zVal      = document.getElementById('zVal');
+const prog      = document.getElementById('prog');
+const modal     = document.getElementById('modal');
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+function defaultRects() {
+  return Array.from({ length: NUM }, (_, i) => ({
+    x: SLOT_X,
+    y: PAD_TOP + i * (SLOT_H + GAP),
+    w: SLOT_W,
+    h: SLOT_H
+  }));
+}
+
+// Size card + canvases
+function resizeCard(newH) {
+  CARD_H = newH;
+  card.style.height = CARD_H + 'px';
+  [photoC, tmplC].forEach(c => { c.height = CARD_H; });
+}
+card.style.width  = CARD_W + 'px';
+resizeCard(CARD_H);
+
+// Size crop canvas
+cropCv.width  = CW;
+cropCv.height = CH;
+cropWrap.style.width  = CW + 'px';
+cropWrap.style.height = CH + 'px';
+cropWrap.querySelector('.crop-grid').style.backgroundSize = `${CW/3}px ${CH/3}px`;
+
+renderTemplate();
+buildSlots();
+
+// Auto-load template.png from project folder
+(function autoLoad() {
+  const img = new Image();
+  img.onload = async () => {
+    customTmpl = img;
+    resizeCard(Math.round(CARD_W * img.naturalHeight / img.naturalWidth));
+    const found = await detectSlots(img);
+    if (found && found.length === 4) slotRects = found;
+    renderTemplate();
+    renderPhotos();
+    buildSlots();
+  };
+  img.onerror = () => {};   // not found — keep defaults
+  img.src = 'template.png?' + Date.now();
+}());
+
+// ══════════════════════════════════════════════════════════
+//  TEMPLATE LAYER
+// ══════════════════════════════════════════════════════════
+function renderTemplate() {
+  tCtx.clearRect(0, 0, CARD_W, CARD_H);
+
+  if (customTmpl) {
+    // Draw user PNG directly as overlay
+    tCtx.drawImage(customTmpl, 0, 0, CARD_W, CARD_H);
+  } else {
+    // Programmatic: paper bg + cut transparent slots
+    tCtx.fillStyle = BG;
+    tCtx.fillRect(0, 0, CARD_W, CARD_H);
+    addGrain(tCtx, CARD_W, CARD_H);
+
+    tCtx.globalCompositeOperation = 'destination-out';
+    for (const r of slotRects) {
+      tCtx.fillStyle = '#000';
+      tCtx.fillRect(r.x, r.y, r.w, r.h);
+    }
+    tCtx.globalCompositeOperation = 'source-over';
+  }
+}
+
+function addGrain(ctx, w, h) {
+  const id = ctx.getImageData(0, 0, w, h);
+  const d  = id.data;
+  let s = 0xdeadbeef;
+  const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 0x100000000; };
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 18;
+    d[i]   = n < -d[i]   ? 0 : n + d[i]   > 255 ? 255 : d[i]   + n;
+    d[i+1] = n < -d[i+1] ? 0 : n + d[i+1] > 255 ? 255 : d[i+1] + n;
+    d[i+2] = n < -d[i+2] ? 0 : n + d[i+2] > 255 ? 255 : d[i+2] + n;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+// ══════════════════════════════════════════════════════════
+//  PHOTO LAYER
+// ══════════════════════════════════════════════════════════
+function renderPhotos() {
+  pCtx.clearRect(0, 0, CARD_W, CARD_H);
+  for (let i = 0; i < NUM; i++) {
+    if (!imgs[i]) continue;
+    const r = slotRects[i];
+    pCtx.drawImage(imgs[i], r.x, r.y, r.w, r.h);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  SLOT TARGETS (clickable overlays)
+// ══════════════════════════════════════════════════════════
+function buildSlots() {
+  card.querySelectorAll('.slot-hit').forEach(e => e.remove());
+
+  slotRects.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'slot-hit';
+    div.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    div.dataset.i = i;
+
+    div.innerHTML = `
+      <div class="slot-ph${imgs[i] ? ' gone' : ''}">
+        <div class="plus-ring">
+          <svg viewBox="0 0 16 16">
+            <line x1="8" y1="2" x2="8" y2="14" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="2" y1="8" x2="14" y2="8" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="slot-lbl">Photo ${i + 1}</span>
+      </div>
+      <div class="slot-hover"><span>Retake</span></div>`;
+
+    div.addEventListener('click', () => pickPhoto(i));
+    card.appendChild(div);
+  });
+}
+
+function setSlotFilled(i) {
+  const hit = card.querySelectorAll('.slot-hit')[i];
+  if (hit) hit.querySelector('.slot-ph').classList.add('gone');
+}
+
+// ══════════════════════════════════════════════════════════
+//  FILE UPLOAD
+// ══════════════════════════════════════════════════════════
+function pickPhoto(i) {
+  curSlot = i;
+  // On mobile show a picker sheet; on desktop just open library
+  if (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    document.getElementById('pickSheet').classList.add('open');
+  } else {
+    fileIn.click();
+  }
+}
+
+document.getElementById('pickLibrary').addEventListener('click', () => {
+  document.getElementById('pickSheet').classList.remove('open');
+  fileIn.click();
+});
+document.getElementById('pickCamera').addEventListener('click', () => {
+  document.getElementById('pickSheet').classList.remove('open');
+  document.getElementById('cameraIn').click();
+});
+document.getElementById('pickCancel').addEventListener('click', () => {
+  document.getElementById('pickSheet').classList.remove('open');
+  curSlot = -1;
+});
+
+function handleFile(f) {
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = ev => openCrop(ev.target.result);
+  fr.readAsDataURL(f);
+}
+
+fileIn.addEventListener('change', e => { const f = e.target.files[0]; fileIn.value = ''; handleFile(f); });
+document.getElementById('cameraIn').addEventListener('change', e => {
+  const f = e.target.files[0];
+  document.getElementById('cameraIn').value = '';
+  handleFile(f);
+});
+
+// ══════════════════════════════════════════════════════════
+//  EXTRA ACTIONS
+// ══════════════════════════════════════════════════════════
+document.getElementById('btnShare').addEventListener('click', async () => {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'XQU PhotoBooth', url: location.href }); } catch(e) {}
+  } else {
+    await navigator.clipboard.writeText(location.href).catch(() => {});
+    alert('链接已复制到剪贴板');
+  }
+});
+
+document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('清空所有照片重新开始？')) return;
+  for (let i = 0; i < NUM; i++) { data[i] = null; imgs[i] = null; }
+  renderPhotos();
+  buildSlots();
+  updateProgress();
+});
+
+// ══════════════════════════════════════════════════════════
+//  TEMPLATE PNG UPLOAD
+// ══════════════════════════════════════════════════════════
+document.getElementById('btnTmpl').addEventListener('click', () => tmplIn.click());
+
+tmplIn.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  tmplIn.value = '';
+  const fr = new FileReader();
+  fr.onload = ev => {
+    const img = new Image();
+    img.onload = async () => {
+      customTmpl = img;
+      resizeCard(Math.round(CARD_W * img.naturalHeight / img.naturalWidth));
+      const found = await detectSlots(img);
+      if (found && found.length === 4) slotRects = found;
+      renderTemplate();
+      renderPhotos();
+      buildSlots();
+    };
+    img.src = ev.target.result;
+  };
+  fr.readAsDataURL(f);
+});
+
+// ── Transparent-area detection via BFS ──────────────────
+async function detectSlots(img) {
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const tmp = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const tc  = tmp.getContext('2d');
+  tc.drawImage(img, 0, 0);
+  const { data } = tc.getImageData(0, 0, W, H);
+
+  const mask    = new Uint8Array(W * H);
+  const visited = new Uint8Array(W * H);
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 64) mask[i >> 2] = 1;
+  }
+
+  const regions = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const idx = y * W + x;
+      if (!mask[idx] || visited[idx]) continue;
+
+      const reg = { minX: x, maxX: x, minY: y, maxY: y, size: 0 };
+      const stk = [idx];
+      visited[idx] = 1;
+
+      while (stk.length) {
+        const c  = stk.pop();
+        const cx = c % W, cy = c / W | 0;
+        if (cx < reg.minX) reg.minX = cx;
+        if (cx > reg.maxX) reg.maxX = cx;
+        if (cy < reg.minY) reg.minY = cy;
+        if (cy > reg.maxY) reg.maxY = cy;
+        reg.size++;
+
+        const nb = [c - 1, c + 1, c - W, c + W];
+        for (const n of nb) {
+          if (n < 0 || n >= mask.length) continue;
+          if (n === c - 1 && cx === 0) continue;
+          if (n === c + 1 && cx === W - 1) continue;
+          if (mask[n] && !visited[n]) { visited[n] = 1; stk.push(n); }
+        }
+      }
+      regions.push(reg);
+    }
+  }
+
+  regions.sort((a, b) => b.size - a.size);
+  const top4 = regions.slice(0, 4).sort((a, b) => a.minY - b.minY);
+
+  const sx = CARD_W / W, sy = CARD_H / H;
+  return top4.map(r => ({
+    x: Math.round(r.minX * sx),
+    y: Math.round(r.minY * sy),
+    w: Math.round((r.maxX - r.minX + 1) * sx),
+    h: Math.round((r.maxY - r.minY + 1) * sy)
+  }));
+}
+
+// ══════════════════════════════════════════════════════════
+//  CROP MODAL
+// ══════════════════════════════════════════════════════════
+function openCrop(src) {
+  const img = new Image();
+  img.onload = () => {
+    const sc = Math.max(CW / img.naturalWidth, CH / img.naturalHeight);
+    cropSt = {
+      img, scale: sc, min: sc,
+      ox: (CW - img.naturalWidth * sc) / 2,
+      oy: (CH - img.naturalHeight * sc) / 2
+    };
+    drawCrop();
+    modal.classList.add('open');
+  };
+  img.src = src;
+}
+
+function drawCrop() {
+  const ctx = cropCv.getContext('2d');
+  ctx.clearRect(0, 0, CW, CH);
+  ctx.drawImage(cropSt.img, cropSt.ox, cropSt.oy,
+    cropSt.img.naturalWidth * cropSt.scale,
+    cropSt.img.naturalHeight * cropSt.scale);
+  zVal.textContent = Math.round(cropSt.scale / cropSt.min * 100) + '%';
+}
+
+function clampCrop() {
+  const iw = cropSt.img.naturalWidth * cropSt.scale;
+  const ih = cropSt.img.naturalHeight * cropSt.scale;
+  cropSt.ox = Math.min(0, Math.max(CW - iw, cropSt.ox));
+  cropSt.oy = Math.min(0, Math.max(CH - ih, cropSt.oy));
+}
+
+function applyZoom(ratio, cx, cy) {
+  const rect = cropWrap.getBoundingClientRect();
+  const lx = cx - rect.left, ly = cy - rect.top;
+  const ns = Math.max(cropSt.min, cropSt.scale * ratio);
+  const r  = ns / cropSt.scale;
+  cropSt.ox = lx - (lx - cropSt.ox) * r;
+  cropSt.oy = ly - (ly - cropSt.oy) * r;
+  cropSt.scale = ns;
+  clampCrop(); drawCrop();
+}
+
+// — Mouse —
+cropWrap.addEventListener('mousedown', e => {
+  drag = { x: e.clientX - cropSt.ox, y: e.clientY - cropSt.oy };
+});
+window.addEventListener('mousemove', e => {
+  if (!drag) return;
+  cropSt.ox = e.clientX - drag.x;
+  cropSt.oy = e.clientY - drag.y;
+  clampCrop(); drawCrop();
+});
+window.addEventListener('mouseup', () => drag = null);
+cropWrap.addEventListener('wheel', e => {
+  e.preventDefault();
+  applyZoom(e.deltaY > 0 ? 0.91 : 1.10, e.clientX, e.clientY);
+}, { passive: false });
+
+// — Touch —
+cropWrap.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    drag  = { x: e.touches[0].clientX - cropSt.ox, y: e.touches[0].clientY - cropSt.oy };
+    pinch = null;
+  } else if (e.touches.length === 2) {
+    drag  = null;
+    pinch = pd(e.touches);
+  }
+}, { passive: false });
+
+cropWrap.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (e.touches.length === 1 && drag) {
+    cropSt.ox = e.touches[0].clientX - drag.x;
+    cropSt.oy = e.touches[0].clientY - drag.y;
+    clampCrop(); drawCrop();
+  } else if (e.touches.length === 2 && pinch) {
+    const d  = pd(e.touches);
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    applyZoom(d / pinch, cx, cy);
+    pinch = d;
+  }
+}, { passive: false });
+
+cropWrap.addEventListener('touchend', () => { drag = pinch = null; });
+const pd = t => Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY);
+
+document.getElementById('zIn').addEventListener('click',  () => applyZoom(1.15, CW/2, CH/2));
+document.getElementById('zOut').addEventListener('click', () => applyZoom(0.87, CW/2, CH/2));
+
+document.getElementById('mCancel').addEventListener('click', () => {
+  modal.classList.remove('open'); curSlot = -1;
+});
+
+document.getElementById('mOk').addEventListener('click', confirmCrop);
+
+function confirmCrop() {
+  // Output at 2× actual slot resolution
+  const sr = slotRects[curSlot];
+  const OW = sr.w * 2, OH = sr.h * 2;
+  const s  = OW / CW;
+  const cv = Object.assign(document.createElement('canvas'), { width: OW, height: OH });
+  const cx = cv.getContext('2d');
+  cx.drawImage(cropSt.img,
+    cropSt.ox * s, cropSt.oy * s,
+    cropSt.img.naturalWidth * cropSt.scale * s,
+    cropSt.img.naturalHeight * cropSt.scale * s);
+
+  // B&W conversion
+  const id = cx.getImageData(0, 0, OW, OH);
+  const d  = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+    d[i] = d[i+1] = d[i+2] = g;
+  }
+  cx.putImageData(id, 0, 0);
+
+  data[curSlot] = cv.toDataURL('image/jpeg', 0.93);
+
+  const loaded = new Image();
+  loaded.onload = () => {
+    imgs[curSlot] = loaded;
+    setSlotFilled(curSlot);
+    renderPhotos();
+    updateProgress();
+  };
+  loaded.src = data[curSlot];
+  modal.classList.remove('open');
+}
+
+function updateProgress() {
+  const n = imgs.filter(Boolean).length;
+  prog.textContent = n < NUM ? `${n} / 4 photos added` : 'Ready to download';
+}
+
+// ══════════════════════════════════════════════════════════
+//  DOWNLOAD
+// ══════════════════════════════════════════════════════════
+btnDL.addEventListener('click', exportJPG);
+
+async function exportJPG() {
+  const filled = imgs.filter(Boolean).length;
+  if (filled === 0) { alert('请先上传照片'); return; }
+  gen.classList.add('show');
+  await new Promise(r => setTimeout(r, 60));
+
+  const S  = 3;   // 3× hi-res: 900 × 2520
+  const W  = CARD_W * S, H = CARD_H * S;
+  const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const cx = cv.getContext('2d');
+
+  // ① Photos
+  for (let i = 0; i < NUM; i++) {
+    if (!imgs[i]) continue;
+    const r = slotRects[i];
+    cx.drawImage(imgs[i], r.x*S, r.y*S, r.w*S, r.h*S);
+  }
+
+  // ② Template overlay
+  if (customTmpl) {
+    cx.drawImage(customTmpl, 0, 0, W, H);
+  } else {
+    // Programmatic template at full scale
+    const tc = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const tx = tc.getContext('2d');
+    tx.fillStyle = BG;
+    tx.fillRect(0, 0, W, H);
+    // (skip grain for speed at 3× — large canvas)
+    tx.globalCompositeOperation = 'destination-out';
+    for (const r of slotRects) {
+      tx.fillStyle = '#000';
+      tx.fillRect(r.x*S, r.y*S, r.w*S, r.h*S);
+    }
+    cx.drawImage(tc, 0, 0);
+  }
+
+  // ③ Text labels
+  const PAD = 18 * S;
+  cx.font = `italic ${11*S}px Georgia, serif`;
+  cx.fillStyle = '#2A2620';
+  cx.textBaseline = 'alphabetic';
+
+  cx.textAlign = 'left';
+  cx.fillText('XQU', PAD, 34 * S);
+
+  cx.textAlign = 'right';
+  cx.fillText('PhotoBooth', W - PAD, 34 * S);
+
+  const bl = document.getElementById('inBL').value.trim();
+  const br = document.getElementById('inBR').value.trim();
+  if (bl) { cx.textAlign = 'left';  cx.fillText(bl, PAD, H - 14*S); }
+  if (br) { cx.textAlign = 'right'; cx.fillText(br, W - PAD, H - 14*S); }
+
+  // ④ Trigger download
+  const a = Object.assign(document.createElement('a'), {
+    download: 'XQU-photobooth.jpg',
+    href: cv.toDataURL('image/jpeg', 0.95)
+  });
+  a.click();
+  gen.classList.remove('show');
+}
+</script>
+</body>
+</html>
