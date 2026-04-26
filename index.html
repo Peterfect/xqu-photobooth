@@ -173,6 +173,136 @@
     }
     .tmpl-link:hover { color: rgba(200,196,180,0.75); }
 
+    /* ─── FLOMO BUTTON ──────────────────────────── */
+    .flomo-row {
+      margin-top: 10px;
+      width: 300px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .flomo-btn {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      gap: 7px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #00b07a;
+      background: transparent;
+      color: #00b07a;
+      font-family: Georgia, serif;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .flomo-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .flomo-btn:hover { background: rgba(0,176,122,0.08); }
+    .flomo-btn:active { opacity: 0.55; }
+    .flomo-btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+    .flomo-cfg {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(200,196,180,0.25);
+      background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: border-color 0.15s;
+      flex-shrink: 0;
+    }
+    .flomo-cfg svg { stroke: rgba(200,196,180,0.4); width: 15px; height: 15px; }
+    .flomo-cfg:hover { border-color: rgba(200,196,180,0.55); }
+    .flomo-cfg:hover svg { stroke: rgba(200,196,180,0.7); }
+
+    /* ─── FLOMO CONFIG MODAL ─────────────────────── */
+    .flomo-modal {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 300;
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .flomo-modal.open { display: flex; }
+
+    .flomo-panel {
+      background: #1a1a1a;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 28px 24px 24px;
+      width: 100%; max-width: 360px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .flomo-panel-ttl {
+      color: #00b07a;
+      font-size: 10px; font-style: italic;
+      letter-spacing: 3px; text-transform: uppercase;
+      text-align: center;
+    }
+
+    .flomo-panel-desc {
+      color: rgba(255,255,255,0.35);
+      font-size: 9px; letter-spacing: 0.5px;
+      line-height: 1.6; text-align: center;
+    }
+
+    .flomo-panel-desc a {
+      color: rgba(0,176,122,0.7);
+      text-decoration: none;
+    }
+
+    .flomo-url-input {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: rgba(255,255,255,0.8);
+      font-family: monospace;
+      font-size: 11px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .flomo-url-input::placeholder { color: rgba(255,255,255,0.2); }
+    .flomo-url-input:focus { border-color: rgba(0,176,122,0.5); }
+
+    .flomo-panel-btns { display: flex; gap: 10px; }
+
+    .fp-cancel {
+      flex: 1; padding: 10px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.4);
+      font-family: Georgia, serif; font-size: 10px;
+      font-style: italic; letter-spacing: 2px; text-transform: uppercase;
+      cursor: pointer; border-radius: 8px; transition: border-color 0.15s;
+    }
+    .fp-cancel:hover { border-color: rgba(255,255,255,0.35); }
+
+    .fp-save {
+      flex: 1; padding: 10px;
+      background: #00b07a; border: none;
+      color: #fff;
+      font-family: Georgia, serif; font-size: 10px;
+      font-style: italic; letter-spacing: 2px; text-transform: uppercase;
+      cursor: pointer; border-radius: 8px; transition: background 0.15s;
+    }
+    .fp-save:hover { background: #009c6b; }
+
+    .flomo-toast {
+      position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+      background: #1a1a1a; border: 1px solid rgba(0,176,122,0.4);
+      color: rgba(255,255,255,0.8);
+      font-size: 10px; font-style: italic; letter-spacing: 1.5px;
+      padding: 10px 20px; border-radius: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 400; white-space: nowrap;
+    }
+    .flomo-toast.show { opacity: 1; }
+
     /* ─── PRINT ──────────────────────────────────── */
     @media print {
       body > *:not(#card) { display: none !important; }
@@ -342,10 +472,41 @@
       <span>重启</span>
     </button>
   </div>
+  <div class="flomo-row">
+    <button class="flomo-btn" id="btnFlomo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+      </svg>
+      <span>发送到 Flomo</span>
+    </button>
+    <button class="flomo-cfg" id="btnFlomoCfg" title="配置 Flomo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
   <div class="bottom-links">
     <div class="progress-text" id="prog">Upload photos to each slot</div>
     <button class="tmpl-link" id="btnTmpl">Upload Template PNG</button>
   </div>
+
+  <!-- Flomo Config Modal -->
+  <div class="flomo-modal" id="flomoModal">
+    <div class="flomo-panel">
+      <div class="flomo-panel-ttl">连接 Flomo</div>
+      <div class="flomo-panel-desc">
+        在 Flomo 设置 → API 中获取你的专属 Webhook 地址，<br>
+        形如 <code style="color:rgba(0,176,122,0.8)">https://flomoapp.com/iwh/…/</code>
+      </div>
+      <input class="flomo-url-input" id="flomoUrlInput"
+        type="url" placeholder="https://flomoapp.com/iwh/…/" autocomplete="off" spellcheck="false">
+      <div class="flomo-panel-btns">
+        <button class="fp-cancel" id="flomoCancel">取消</button>
+        <button class="fp-save" id="flomoSave">保存</button>
+      </div>
+    </div>
+  </div>
+  <div class="flomo-toast" id="flomoToast"></div>
 
   <!-- Crop Modal -->
   <div class="modal" id="modal">
@@ -846,6 +1007,100 @@ function updateProgress() {
   const n = imgs.filter(Boolean).length;
   prog.textContent = n < NUM ? `${n} / 4 photos added` : 'Ready to download';
 }
+
+// ══════════════════════════════════════════════════════════
+//  FLOMO INTEGRATION
+// ══════════════════════════════════════════════════════════
+const FLOMO_KEY = 'xqu_flomo_url';
+
+function getFlomoUrl() { return localStorage.getItem(FLOMO_KEY) || ''; }
+
+function showFlomoModal() {
+  document.getElementById('flomoUrlInput').value = getFlomoUrl();
+  document.getElementById('flomoModal').classList.add('open');
+  setTimeout(() => document.getElementById('flomoUrlInput').focus(), 60);
+}
+
+function hideFlomoModal() {
+  document.getElementById('flomoModal').classList.remove('open');
+}
+
+function showToast(msg, isErr) {
+  const t = document.getElementById('flomoToast');
+  t.textContent = msg;
+  t.style.borderColor = isErr ? 'rgba(220,60,60,0.45)' : 'rgba(0,176,122,0.4)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('btnFlomoCfg').addEventListener('click', showFlomoModal);
+document.getElementById('flomoCancel').addEventListener('click', hideFlomoModal);
+document.getElementById('flomoModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('flomoModal')) hideFlomoModal();
+});
+
+document.getElementById('flomoSave').addEventListener('click', () => {
+  const url = document.getElementById('flomoUrlInput').value.trim();
+  if (url) localStorage.setItem(FLOMO_KEY, url);
+  else localStorage.removeItem(FLOMO_KEY);
+  hideFlomoModal();
+  showToast(url ? 'Flomo 已连接 ✓' : 'Flomo 配置已清除');
+});
+
+document.getElementById('btnFlomo').addEventListener('click', async () => {
+  const flomoUrl = getFlomoUrl();
+  if (!flomoUrl) { showFlomoModal(); return; }
+
+  const filled = imgs.filter(Boolean).length;
+  if (filled === 0) { showToast('请先上传照片', true); return; }
+
+  gen.classList.add('show');
+  await new Promise(r => setTimeout(r, 60));
+
+  try {
+    // Generate 1× composite for Flomo (keep payload small)
+    const W = CARD_W, H = CARD_H;
+    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const cx = cv.getContext('2d');
+
+    for (let i = 0; i < NUM; i++) {
+      if (!imgs[i]) continue;
+      const r = slotRects[i];
+      cx.drawImage(imgs[i], r.x, r.y, r.w, r.h);
+    }
+    if (customTmpl) {
+      cx.drawImage(customTmpl, 0, 0, W, H);
+    } else {
+      const tc = Object.assign(document.createElement('canvas'), { width: W, height: H });
+      const tx = tc.getContext('2d');
+      tx.fillStyle = BG; tx.fillRect(0, 0, W, H);
+      tx.globalCompositeOperation = 'destination-out';
+      for (const r of slotRects) { tx.fillStyle = '#000'; tx.fillRect(r.x, r.y, r.w, r.h); }
+      cx.drawImage(tc, 0, 0);
+    }
+
+    const b64 = cv.toDataURL('image/jpeg', 0.82).split(',')[1];
+    const bl  = document.getElementById('inBL').value.trim();
+    const br  = document.getElementById('inBR').value.trim();
+    const tag = [bl, br].filter(Boolean).join(' · ') || 'XQU PhotoBooth';
+    const now = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+    const content = `#photobooth\n\n${tag}  ${now}\n\n![](data:image/jpeg;base64,${b64})`;
+
+    const res = await fetch(flomoUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content })
+    });
+
+    gen.classList.remove('show');
+    if (res.ok) showToast('已发送到 Flomo ✓');
+    else showToast(`发送失败 (${res.status})`, true);
+  } catch (err) {
+    gen.classList.remove('show');
+    showToast('网络错误，请检查 Webhook 地址', true);
+  }
+});
 
 // ══════════════════════════════════════════════════════════
 //  DOWNLOAD
