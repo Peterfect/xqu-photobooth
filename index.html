@@ -1054,51 +1054,25 @@ document.getElementById('btnFlomo').addEventListener('click', async () => {
   const filled = imgs.filter(Boolean).length;
   if (filled === 0) { showToast('请先上传照片', true); return; }
 
-  gen.classList.add('show');
-  await new Promise(r => setTimeout(r, 60));
+  const bl  = document.getElementById('inBL').value.trim();
+  const br  = document.getElementById('inBR').value.trim();
+  const tag = [bl, br].filter(Boolean).join(' · ') || 'XQU PhotoBooth';
+  const now = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  const content = `#photobooth\n\n${tag}  ${now}\n\n📸 ${filled}/4 张照片`;
 
   try {
-    // Generate 1× composite for Flomo (keep payload small)
-    const W = CARD_W, H = CARD_H;
-    const cv = Object.assign(document.createElement('canvas'), { width: W, height: H });
-    const cx = cv.getContext('2d');
-
-    for (let i = 0; i < NUM; i++) {
-      if (!imgs[i]) continue;
-      const r = slotRects[i];
-      cx.drawImage(imgs[i], r.x, r.y, r.w, r.h);
-    }
-    if (customTmpl) {
-      cx.drawImage(customTmpl, 0, 0, W, H);
-    } else {
-      const tc = Object.assign(document.createElement('canvas'), { width: W, height: H });
-      const tx = tc.getContext('2d');
-      tx.fillStyle = BG; tx.fillRect(0, 0, W, H);
-      tx.globalCompositeOperation = 'destination-out';
-      for (const r of slotRects) { tx.fillStyle = '#000'; tx.fillRect(r.x, r.y, r.w, r.h); }
-      cx.drawImage(tc, 0, 0);
-    }
-
-    const b64 = cv.toDataURL('image/jpeg', 0.82).split(',')[1];
-    const bl  = document.getElementById('inBL').value.trim();
-    const br  = document.getElementById('inBR').value.trim();
-    const tag = [bl, br].filter(Boolean).join(' · ') || 'XQU PhotoBooth';
-    const now = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
-
-    const content = `#photobooth\n\n${tag}  ${now}\n\n![](data:image/jpeg;base64,${b64})`;
-
     const res = await fetch(flomoUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content })
     });
-
-    gen.classList.remove('show');
-    if (res.ok) showToast('已发送到 Flomo ✓');
-    else showToast(`发送失败 (${res.status})`, true);
+    if (res.ok) { showToast('已发送到 Flomo ✓'); return; }
+    throw new Error(`HTTP ${res.status}`);
   } catch (err) {
-    gen.classList.remove('show');
-    showToast('网络错误，请检查 Webhook 地址', true);
+    // CORS or network error — fall back to clipboard
+    const copied = await navigator.clipboard.writeText(content).then(() => true, () => false);
+    if (copied) showToast('CORS 限制：内容已复制，请粘贴到 Flomo', true);
+    else showToast('发送失败，请检查 Webhook 地址', true);
   }
 });
 
