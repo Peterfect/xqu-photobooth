@@ -1,0 +1,292 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #000000;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 20px 64px;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* ─── CARD ─────────────────────────────────── */
+.card {
+  position: relative;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15), 0 16px 48px rgba(0,0,0,0.12);
+}
+
+.card canvas {
+  position: absolute;
+  top: 0; left: 0;
+  display: block;
+}
+
+/* ─── TEXT OVERLAY ──────────────────────────── */
+.text-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.lbl {
+  position: absolute;
+  font-family: Georgia, serif;
+  font-style: italic;
+  letter-spacing: 3px;
+  color: #2A2620;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.lbl.tl { top: 20px; left: 18px; }
+.lbl.tr { top: 20px; right: 18px; text-align: right; }
+.lbl.bl { bottom: 17px; left: 18px; pointer-events: all; }
+.lbl.br { bottom: 17px; right: 18px; text-align: right; pointer-events: all; }
+
+.lbl input {
+  background: none;
+  border: none;
+  border-bottom: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  width: 110px;
+  padding: 2px 0;
+  outline: none;
+}
+.lbl.br input { text-align: right; }
+.lbl input::placeholder { color: rgba(40,38,31,0.3); font-style: italic; }
+
+/* ─── SLOT TARGETS ──────────────────────────── */
+.slot-hit {
+  position: absolute;
+  z-index: 10;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.slot-ph {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  background: rgba(190,188,176,0.25);
+  transition: background 0.2s;
+}
+.slot-ph:hover { background: rgba(170,166,152,0.35); }
+.slot-ph.gone { display: none; }
+
+.plus-ring {
+  width: 38px; height: 38px;
+  border: 1.5px solid rgba(60,56,44,0.45);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.plus-ring svg { stroke: rgba(60,56,44,0.55); fill: none; width: 16px; height: 16px; }
+
+.slot-lbl { font-size: 8px; letter-spacing: 2px; color: rgba(60,56,44,0.45); text-transform: uppercase; }
+
+.slot-hover {
+  position: absolute; inset: 0;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transition: all 0.18s;
+}
+.slot-hit:hover .slot-hover {
+  background: rgba(0,0,0,0.28);
+  opacity: 1;
+}
+.slot-hover span {
+  color: rgba(255,255,255,0.85);
+  font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase;
+}
+
+/* ─── ACTION BAR ─────────────────────────────── */
+.action-bar {
+  margin-top: 24px;
+  display: flex;
+  gap: 10px;
+  width: 300px;
+}
+
+.act-btn {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 6px;
+  padding: 13px 4px;
+  border-radius: 12px;
+  border: 1.5px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: Georgia, serif;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: opacity 0.15s, background 0.15s;
+}
+.act-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.act-btn:hover { opacity: 0.7; }
+.act-btn:active { opacity: 0.45; }
+
+.act-btn.act-primary {
+  background: #000;
+  color: #fff;
+  border-color: #000;
+}
+.act-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.bottom-links {
+  margin-top: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+
+.progress-text {
+  font-size: 9px;
+  color: rgba(200,196,180,0.5);
+  letter-spacing: 1.5px;
+  font-style: italic;
+}
+
+.tmpl-link {
+  background: none; border: none;
+  font-family: Georgia, serif; font-style: italic;
+  font-size: 9px; letter-spacing: 1.5px;
+  color: rgba(200,196,180,0.4);
+  cursor: pointer; text-transform: uppercase;
+  transition: color 0.15s;
+}
+.tmpl-link:hover { color: rgba(200,196,180,0.75); }
+
+/* ─── PRINT ──────────────────────────────────── */
+@media print {
+  body > *:not(#card) { display: none !important; }
+  body { background: #fff !important; padding: 0 !important; }
+  #card { position: relative !important; margin: 0 auto; box-shadow: none !important; }
+}
+
+/* ─── CROP MODAL ────────────────────────────── */
+.modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.93);
+  z-index: 100;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal.open { display: flex; }
+
+.modal-ttl {
+  color: rgba(226,222,208,0.75);
+  font-size: 10px; font-style: italic;
+  letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.crop-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #080808;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.crop-wrap:active { cursor: grabbing; }
+
+#cropCanvas {
+  display: block; position: absolute; top: 0; left: 0;
+  touch-action: none;
+}
+
+.crop-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.09) 1px, transparent 1px);
+}
+.crop-frame { position: absolute; inset: 0; border: 2px solid rgba(226,222,208,0.6); pointer-events: none; }
+
+.modal-sub {
+  color: rgba(255,255,255,0.25); font-size: 9px;
+  font-style: italic; letter-spacing: 1px; margin-top: 10px;
+}
+
+.zoom-row { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.z-btn {
+  width: 36px; height: 36px;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.17);
+  color: rgba(255,255,255,0.75); font-size: 20px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  border-radius: 3px; transition: background 0.15s;
+}
+.z-btn:hover { background: rgba(255,255,255,0.14); }
+.z-val {
+  color: rgba(255,255,255,0.28); font-size: 9px;
+  letter-spacing: 2px; min-width: 40px; text-align: center;
+}
+
+.m-btns { display: flex; gap: 12px; margin-top: 18px; }
+.m-cancel {
+  padding: 11px 26px;
+  background: transparent; border: 1px solid rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.5); font-family: Georgia, serif;
+  font-size: 10px; font-style: italic; letter-spacing: 2.5px;
+  text-transform: uppercase; cursor: pointer; transition: border-color 0.15s;
+}
+.m-cancel:hover { border-color: rgba(255,255,255,0.45); }
+.m-ok {
+  padding: 11px 26px;
+  background: #E2DED0; border: none; color: #28261F;
+  font-family: Georgia, serif; font-size: 10px; font-style: italic;
+  letter-spacing: 2.5px; text-transform: uppercase; cursor: pointer;
+  transition: background 0.15s;
+}
+.m-ok:hover { background: #D6D0BE; }
+
+/* ─── PICK SHEET ────────────────────────────── */
+.pick-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 150;
+  display: none; align-items: flex-end; justify-content: center;
+}
+.pick-backdrop.open { display: flex; }
+
+.pick-panel {
+  width: 100%; max-width: 480px;
+  background: #fff;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 16px 32px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.pick-btn {
+  width: 100%; padding: 15px;
+  background: #F5F5F5;
+  border: none; border-radius: 10px;
+  font-family: inherit; font-size: 15px;
+  cursor: pointer; transition: background 0.15s;
+  text-align: center;
+}
+.pick-btn:hover { background: #EBEBEB; }
+.pick-btn.pick-cancel { background: #fff; color: #999; margin-top: 4px; }
+
+/* ─── GENERATING ────────────────────────────── */
+.gen {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: none; align-items: center; justify-content: center; z-index: 200;
+}
+.gen.show { display: flex; }
+.gen span {
+  color: #E2DED0; font-size: 11px;
+  font-style: italic; letter-spacing: 3px; text-transform: uppercase;
+}
